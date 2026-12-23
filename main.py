@@ -18,8 +18,10 @@ REVEAL = "cat flap."
 
 def faults(line):
     """Everything wrong with the line, as short phrases."""
-    if len(line.splitlines()) != 1:
-        yield "not a single line"
+    if not line.isprintable():  # also catches a trailing newline or a tab
+        yield "not one plain line"
+    if "cat" in ACCUSATION.lower():
+        yield "the first sentence names the visitor"
     if len(line) > MOST_CHARACTERS:
         yield f"{len(line)} characters"
     if len(line.split()) > MOST_WORDS:
