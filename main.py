@@ -1,45 +1,53 @@
-"""The 2 AM Fridge Excuse.
+"""The 2 AM Fridge Excuse, second telling.
 
-The fridge blames its owner first and works out who it really saw second. The
-line is refused if it outgrows the contest's caps or gives the visitor away
-before the last words.
+The fridge reports who came by, then what it said to him, and only then that it
+opened the door. Each beat is kept apart so the order can be checked before the
+line is written.
 """
 
 import os
 import sys
 
-MOST_CHARACTERS = 100
-MOST_WORDS = 14  # the contest asks for under 15
+CHARACTER_CAP = 100
+WORD_CAP = 14  # "under 15 words"
 
-ACCUSATION = "My camera said it was you."
-CORRECTION = "In hindsight, you rarely use the cat flap."
-REVEAL = "cat flap."
+VISITOR = "The raccoon wore your bathrobe."
+GREETING = "I said, 'Rough night, Dave?'"
+CONFESSION = "and opened up."
 
 
-def faults(line):
-    """Everything wrong with the line, as short phrases."""
-    if not line.isprintable():  # also catches a trailing newline or a tab
-        yield "not one plain line"
-    if "cat" in ACCUSATION.lower():
-        yield "the first sentence names the visitor"
-    if len(line) > MOST_CHARACTERS:
-        yield f"{len(line)} characters"
-    if len(line.split()) > MOST_WORDS:
-        yield f"{len(line.split())} words"
-    if line.find(REVEAL) != len(line) - len(REVEAL):
-        yield "the cat flap is not the ending"
+def tell():
+    return " ".join((VISITOR, GREETING, CONFESSION))
+
+
+def problems(line):
+    found = []
+    if not line.isprintable():
+        found.append("a control character")
+    if len(line) > CHARACTER_CAP:
+        found.append(f"{len(line)} characters, {CHARACTER_CAP} allowed")
+    words = len(line.split())
+    if words > WORD_CAP:
+        found.append(f"{words} words, {WORD_CAP} allowed")
+    # The joke needs the raccoon seen first and the wrong name said second.
+    raccoon, dave = line.find("raccoon"), line.find("Dave")
+    if not 0 <= raccoon < dave:
+        found.append("the raccoon has to come in before the fridge greets Dave")
+    if not line.endswith(CONFESSION):
+        found.append("the open door is not the last thing admitted")
+    return found
 
 
 def main():
-    line = f"{ACCUSATION} {CORRECTION}"
-    wrong = list(faults(line))
-    if wrong:
-        sys.exit("the fridge has nothing to say: " + ", ".join(wrong))
+    line = tell()
+    found = problems(line)
+    if found:
+        sys.exit("not served: " + "; ".join(found))
     folder = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "entry.txt"), "wb") as out:
         out.write(line.encode("utf-8"))
-    print(f"[fridge, 2:00 AM] {line}")
+    print(f"fridge, 2 AM: {line}")
 
 
 if __name__ == "__main__":
